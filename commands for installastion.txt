@@ -1,0 +1,197 @@
+sudo apt update
+sudo apt upgrade 
+ 
+ 
+ 
+1. Create a hadoop user and configure passwordless ssh
+sudo addgroup hadoop
+sudo adduser --ingroup hadoop hduser
+ 
+sudo visudo
+hduser ALL=(ALLALL) ALL
+ 
+su - hduser 
+ 
+2. Install Java 8 Ubuntu 18.04
+ 
+java -version
+ 
+cd usrlocal 
+sudo wget 'httpsfiles-cdn.liferay.commirrorsdownload.oracle.comotn-pubjavajdk8u221-b11jdk-8u221-linux-x64.tar.gz'
+ 
+sudo tar -xzvf jdk-8u221-linux-x64.tar.gz
+sudo mv jdk1.8.0_221 java 
+ 
+ls 
+cd ~
+sudo vim ~.bashrc 
+ 
+export JAVA_HOME=usrlocaljava
+export PATH=$PATHusrlocaljavabin
+ 
+sudo update-alternatives --install usrbinjava java usrlocaljavabinjava 1
+sudo update-alternatives --install usrbinjavac javac usrlocaljavabinjavac 1
+sudo update-alternatives --install usrbinjavaws javaws usrlocaljavabinjavaws 1
+ 
+sudo update-alternatives --set java usrlocaljavabinjava
+sudo update-alternatives --set javac usrlocaljavabinjavac
+sudo update-alternatives --set javaws usrlocaljavabinjavaws
+ 
+java -version
+ 
+3. Install SSH 
+sudo apt-get update
+sudo apt-get install openssh-server openssh-client
+sudo ufw allow 22
+
+# the below command may fail in docker containers. try 'service ssh restart'
+sudo systemctl restart ssh
+
+sudo apt-get install ssh
+sudo apt-get install rsync
+ 
+ 
+ssh-keygen -t rsa
+cat ~.sshid_rsa.pub  ~.sshauthorized_keys
+chmod og-wx ~.sshauthorized_keys
+sudo apt-get update
+ 
+ssh localhost
+ 
+ 
+3. Download and Install Hadoop
+ 
+cd usrlocal 
+sudo wget httpwww-eu.apache.orgdisthadoopcommonhadoop-3.1.2hadoop-3.1.2.tar.gz
+sudo tar xzvf hadoop-3.1.2.tar.gz
+sudo mv hadoop-3.1.2 hadoop
+ 
+sudo chown -R hduserhadoop usrlocalhadoop
+sudo chmod -R 777 usrlocalhadoop
+ 
+sudo vim etcsysctl.conf
+ 
+net.ipv6.conf.all.disable_ipv6=1
+net.ipv6.conf.default.disable_ipv6=1
+net.ipv6.conf.lo.disable_ipv6=1
+ 
+sudo vim ~.bashrc 
+ 
+export HADOOP_HOME=usrlocalhadoop
+export HADOOP_CONF_DIR=usrlocalhadoopetchadoop
+export HADOOP_MAPRED_HOME=usrlocalhadoop
+export HADOOP_COMMON_HOME=usrlocalhadoop
+export HADOOP_HDFS_HOME=usrlocalhadoop
+export YARN_HOME=usrlocalhadoop
+export PATH=$PATHusrlocalhadoopbin
+export PATH=$PATHusrlocalhadoopsbin
+ 
+export HADOOP_COMMON_LIB_NATIVE_DIR=$HADOOP_HOMElibnative
+export HADOOP_OPTS=-Djava.library.path=$HADOOP_HOMElib
+
+
+ 
+4. Setup hadoop configuration 
+cd usrlocalhadoopetchadoop
+ 
+sudo vim hadoop-env.sh
+ 
+export HADOOP_OPTS=-Djava.net.preferIPv4Stack=true
+export JAVA_HOME=usrlocaljava
+export HADOOP_HOME_WARN_SUPPRESS=TRUE
+export HADOOP_ROOT_LOGGER=WARN,DRFA
+
+# also add the following when installing in docker container for root user
+export HDFS_NAMENODE_USER=root
+export HDFS_DATANODE_USER=root
+export HDFS_SECONDARYNAMENODE_USER=root
+export YARN_RESOURCEMANAGER_USER=root
+export YARN_NODEMANAGER_USER=root
+ 
+sudo vim yarn-site.xml
+ 
+property
+nameyarn.nodemanager.aux-servicesname
+valuemapreduce_shufflevalue
+property
+property
+nameyarn.nodemanager.aux-services.mapreduce.shuffle.classname
+valueorg.apache.hadoop.mapred.ShuffleHandlervalue
+property
+ 
+sudo vim hdfs-site.xml
+ 
+property
+namedfs.replicationname
+value1value
+property
+property
+namedfs.namenode.name.dirname
+valuefileusrlocalhadoopyarn_datahdfsnamenodevalue
+property
+property
+namedfs.datanode.data.dirname
+valuefileusrlocalhadoopyarn_datahdfsdatanodevalue
+property
+ 
+sudo vim core-site.xml
+ 
+property
+namehadoop.tmp.dirname
+valueapphadooptmpvalue
+property
+property
+namefs.default.namename
+valuehdfslocalhost9000value
+property
+ 
+ 
+sudo vim mapred-site.xml
+ 
+property
+namemapred.framework.namename
+valueyarnvalue
+property
+property
+namemapreduce.jobhistory.addressname
+valuelocalhost10020value
+property
+ 
+sudo mkdir -p apphadooptmp
+sudo chown -R hduserhadoop apphadooptmp
+sudo chmod -R 777 apphadooptmp
+ 
+sudo mkdir -p usrlocalhadoopyarn_datahdfsnamenode
+
+sudo mkdir -p usrlocalhadoopyarn_datahdfsdatanode
+
+sudo chmod -R 777 usrlocalhadoopyarn_datahdfsnamenode
+
+sudo chmod -R 777 usrlocalhadoopyarn_datahdfsdatanode
+
+sudo chown -R hduserhadoop usrlocalhadoopyarn_datahdfsnamenode
+
+sudo chown -R hduserhadoop usrlocalhadoopyarn_datahdfsdatanode
+
+ 
+source ~.bashrc
+ 
+hdfs namenode -format
+ 
+start-dfs.sh 
+start-yarn.sh
+ 
+jps
+ 
+namenode 9870
+httplocalhost9870
+ 
+cluster info
+httplocalhost8042
+ 
+hadoop nodes 9864
+httplocalhost9864
+ 
+ 
+binhdfs dfs -mkdir user
+binhdfs dfs -mkdir userhadoop
